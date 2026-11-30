@@ -1,6 +1,6 @@
 {
   "name": "expo-plugin-packcheck",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Check that an Expo config plugin's published npm package contains its entry point and local imports",
   "keywords": ["expo", "config-plugin", "npm", "prepublish", "react-native"],
   "license": "MIT",

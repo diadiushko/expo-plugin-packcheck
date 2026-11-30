@@ -2,7 +2,7 @@
 
 Check an Expo config plugin **as npm would publish it**. The command reads npm's pack file list and follows literal local imports from `app.plugin.js` (or `package.json` `main` for a standalone plugin). It fails when an entry or imported file is absent from the package.
 
-This targets a real release problem: [react-native-video's Expo plugin failed on EAS because its entry imported a missing built file](https://github.com/TheWidlarzGroup/react-native-video/issues/4909). Expo documents both the [plugin entry convention](https://docs.expo.dev/config-plugins/development-for-libraries/) and [config debugging commands](https://docs.expo.dev/config-plugins/development-and-debugging/).
+Expo documents both the [plugin entry convention](https://docs.expo.dev/config-plugins/development-for-libraries/) and [config debugging commands](https://docs.expo.dev/config-plugins/development-and-debugging/). This check focuses on what is actually included in the npm package before release.
 
 ## Use
 
@@ -20,7 +20,7 @@ Or add it to your package's release check:
     "check:plugin-package": "expo-plugin-packcheck ."
   },
   "devDependencies": {
-    "expo-plugin-packcheck": "^1.0.0"
+    "expo-plugin-packcheck": "^1.0.1"
   }
 }
 ```
@@ -44,8 +44,9 @@ if (result.errors.length) process.exitCode = 1;
 - The npm pack list includes `app.plugin.js`, or the `main` entry when there is no `app.plugin.js`.
 - Literal relative `require`, `import`, and `export ... from` targets reachable from that entry are included in the pack list.
 - Files referenced through extensionless paths resolve using common Node file and `index` extensions.
+- A missing import inside `try/catch` is reported as a warning, since the plugin may deliberately use a fallback path.
 
-The check uses `npm pack --dry-run --json --ignore-scripts`. Run your build first: lifecycle scripts are deliberately skipped so they cannot hide missing release artifacts. It does not execute plugin code, inspect dynamic imports with computed paths, validate native mods, or replace `npx expo config --type prebuild` and a real example app build. The import scan is a static source check; unusual syntax may need an additional app level test.
+The check uses `npm pack --dry-run --json --ignore-scripts`. Run your build first: lifecycle scripts are deliberately skipped so they cannot hide missing release artifacts. It does not execute plugin code, inspect dynamic imports with computed paths, validate native mods, or replace `npx expo config --type prebuild` and a real example app build. It cannot detect files removed or generated during a consumer's install or EAS build. The import scan is a static source check; unusual syntax and guarded fallbacks may need an additional app level test.
 
 ## Develop
 

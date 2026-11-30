@@ -31,7 +31,7 @@ function resolvePackedFile(fromFile, specifier, packedFiles) {
 }
 
 function localImports(source) {
-  const imports = new Set();
+  const imports = new Map();
   const codePositions = new Uint8Array(source.length);
   let state = 'code';
   for (let i = 0; i < source.length; i++) {
@@ -52,8 +52,28 @@ function localImports(source) {
       state = 'code';
     }
   }
+  const guardedRanges = [];
+  for (const match of source.matchAll(/\btry\b/g)) {
+    if (!codePositions[match.index]) continue;
+    let open = match.index + match[0].length;
+    while (open < source.length && (!codePositions[open] || /\s/.test(source[open]))) open++;
+    if (source[open] !== '{') continue;
+    let depth = 0;
+    let close = open;
+    for (; close < source.length; close++) {
+      if (!codePositions[close]) continue;
+      if (source[close] === '{') depth++;
+      if (source[close] === '}' && --depth === 0) break;
+    }
+    if (close === source.length) continue;
+    let after = close + 1;
+    while (after < source.length && (!codePositions[after] || /\s/.test(source[after]))) after++;
+    if (codePositions[after] && /^catch\b/.test(source.slice(after))) guardedRanges.push([open, close]);
+  }
   for (const match of source.matchAll(IMPORT_PATTERN)) {
-    if (codePositions[match.index]) imports.add(match[2]);
+    if (!codePositions[match.index]) continue;
+    const guarded = guardedRanges.some(([start, end]) => start < match.index && match.index < end);
+    imports.set(match[2], imports.has(match[2]) ? imports.get(match[2]) && guarded : guarded);
   }
   return imports;
 }
@@ -127,14 +147,18 @@ function checkPackage(packageDir = process.cwd()) {
       result.errors.push(diagnostic('FILE_UNREADABLE', `Cannot read packed file ${file}: ${error.message}`, file));
       continue;
     }
-    for (const specifier of localImports(source)) {
+    for (const [specifier, guarded] of localImports(source)) {
       const target = resolvePackedFile(file, specifier, packedFiles);
       if (target) {
         pending.push(target);
       } else {
         const onDisk = localCandidates(file, specifier)?.some(candidate => fs.existsSync(path.join(directory, candidate)));
         const reason = onDisk ? 'It exists locally but npm excludes it.' : 'It does not exist locally; build it before checking.';
-        result.errors.push(diagnostic('IMPORT_NOT_PACKED', `${file} imports ${specifier}, but its target is missing from the npm package. ${reason}`, file, specifier));
+        if (guarded) {
+          result.warnings.push(diagnostic('GUARDED_IMPORT_NOT_PACKED', `${file} imports ${specifier} inside try/catch, but its target is missing from the npm package. Verify that the fallback handles this case.`, file, specifier));
+        } else {
+          result.errors.push(diagnostic('IMPORT_NOT_PACKED', `${file} imports ${specifier}, but its target is missing from the npm package. ${reason}`, file, specifier));
+        }
       }
     }
   }

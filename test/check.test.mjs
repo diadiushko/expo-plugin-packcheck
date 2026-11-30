@@ -79,6 +79,18 @@ test('checks side-effect imports as well as re-exports', () => {
   });
 });
 
+test('warns for a missing import handled by a fallback', () => {
+  inFixture({
+    'app.plugin.js': "module.exports = require('./build/getInfo');",
+    'build/getInfo.js': "try { module.exports = require('./package.json'); } catch { module.exports = require('../package.json'); }"
+  }, {}, directory => {
+    const result = checkPackage(directory);
+    assert.deepEqual(result.errors, []);
+    assert.equal(result.warnings[0].code, 'GUARDED_IMPORT_NOT_PACKED');
+    assert.equal(result.warnings[0].target, './package.json');
+  });
+});
+
 test('checks main for a standalone plugin without app.plugin.js', () => {
   inFixture({
     'dist/index.js': "export { default } from './plugin.js';",
