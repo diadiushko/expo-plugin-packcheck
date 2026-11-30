@@ -1,0 +1,27 @@
+{
+  "name": "expo-plugin-packcheck",
+  "version": "1.0.0",
+  "description": "Check that an Expo config plugin's published npm package contains its entry point and local imports",
+  "keywords": ["expo", "config-plugin", "npm", "prepublish", "react-native"],
+  "license": "MIT",
+  "author": "Artem Diadiushko",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/diadiushko/expo-plugin-packcheck.git"
+  },
+  "bugs": "https://github.com/diadiushko/expo-plugin-packcheck/issues",
+  "homepage": "https://github.com/diadiushko/expo-plugin-packcheck#readme",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "bin": {
+    "expo-plugin-packcheck": "./bin/expo-plugin-packcheck.js"
+  },
+  "files": ["bin", "src", "README.md", "LICENSE"],
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "test": "node --test test/*.test.mjs && node -e \"console.log('packcheck tests passed')\"",
+    "smoke": "node test/packed-smoke.mjs",
+    "check": "npm test && npm run smoke",
+    "prepublishOnly": "npm run check"
+  }
+}
