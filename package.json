@@ -14,7 +14,7 @@
   "main": "./src/index.js",
   "types": "./src/index.d.ts",
   "bin": {
-    "expo-plugin-packcheck": "./bin/expo-plugin-packcheck.js"
+    "expo-plugin-packcheck": "bin/expo-plugin-packcheck.js"
   },
   "files": ["bin", "src", "README.md", "LICENSE"],
   "engines": { "node": ">=18" },

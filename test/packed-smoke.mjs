@@ -21,11 +21,11 @@ function npm(args, cwd) {
 }
 
 try {
-  const archive = npm(['pack', '--json', '--ignore-scripts', '--pack-destination', temp], root);
+  const archive = npm(['pack', '--json', '--ignore-scripts', '--dry-run=false', '--pack-destination', temp], root);
   const filename = JSON.parse(archive)[0].filename;
   const consumer = path.join(temp, 'consumer');
   fs.mkdirSync(consumer);
-  npm(['install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', '--prefix', consumer, path.join(temp, filename)], consumer);
+  npm(['install', '--offline', '--ignore-scripts', '--dry-run=false', '--no-audit', '--no-fund', '--prefix', consumer, path.join(temp, filename)], consumer);
   const installed = path.join(consumer, 'node_modules', 'expo-plugin-packcheck');
   const require = createRequire(import.meta.url);
   assert.equal(typeof require(installed).checkPackage, 'function');
